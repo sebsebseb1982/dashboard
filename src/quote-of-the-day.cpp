@@ -26,7 +26,7 @@ QuoteOfTheDay QuoteOfTheDayService::get() {
     Serial.println("OK");
     Serial.println("");
 
-    DynamicJsonDocument doc(8192);
+    JsonDocument doc;
     DeserializationError error = deserializeJson(doc, response);
     if (error) {
       Serial.print(F("deserializeJson() failed: "));

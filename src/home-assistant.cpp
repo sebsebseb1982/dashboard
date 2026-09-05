@@ -35,7 +35,7 @@ String HomeAssistant::getEntityState(String entityName) {
 
     String response = http.getString();
     http.end();
-    DynamicJsonDocument doc(8192);
+    JsonDocument doc;
     DeserializationError error = deserializeJson(doc, response);
     if (error) {
       Serial.print(F("deserializeJson() failed: "));
