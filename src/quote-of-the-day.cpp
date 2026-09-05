@@ -1,7 +1,7 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
-#include "arduino_secrets.h"
+#include "secrets.h"
 #include "common.h"
 #include "quote-of-the-day.h"
 

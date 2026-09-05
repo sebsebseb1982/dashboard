@@ -1,6 +1,6 @@
 #include <WiFi.h>
 #include "wifi-connection.h"
-#include "arduino_secrets.h"
+#include "secrets.h"
 
 unsigned int WiFiConnection::nbConnection = 0;
 

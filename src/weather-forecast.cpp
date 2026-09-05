@@ -2,7 +2,7 @@
 #include <ArduinoJson.h>
 #include <TimeLib.h>
 
-#include "arduino_secrets.h"
+#include "secrets.h"
 #include "common.h"
 #include "weather-forecast.h"
 

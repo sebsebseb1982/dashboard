@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include <GxEPD2_BW.h>
 #include <GxEPD2_3C.h>
 

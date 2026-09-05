@@ -2,7 +2,7 @@
 #include <ArduinoJson.h>
 
 #include "common.h"
-#include "arduino_secrets.h"
+#include "secrets.h"
 #include "home-assistant.h"
 
 String HomeAssistant::getEntityState(String entityName) {
