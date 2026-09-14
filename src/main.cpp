@@ -10,7 +10,10 @@
 #include "home-assistant.h"
 #include "quote-of-the-day.h"
 #include "quote-of-the-day-widget.h"
+#include "behaviour.h"
+#include "behaviour-widget.h"
 #include "live-view-widget.h"
+#include "rest-server.h"
 #include "common.h"
 #include "gfx.h"
 #include "battery.h"
@@ -48,13 +51,16 @@ void setup() {
     otaEnabled = true;
   }
 
+  RestServer::setup();
+
   nextRefresh = millis();
 }
 
 void refreshScreen() {
 
   OneWeekWeatherForecast oneWeekWeatherForecast = WeatherForecastService::get();
-  QuoteOfTheDay quoteOfTheDay = QuoteOfTheDayService::get();
+  // QuoteOfTheDay quoteOfTheDay = QuoteOfTheDayService::get();
+  Behaviour behaviour = BehaviourService::get();
 
   display.setFullWindow();
   display.firstPage();
@@ -64,8 +70,10 @@ void refreshScreen() {
 
     int verticalSplitX = SCREEN_WIDTH / 3;
     int horizontalSplitY = 350;
+    int halftoneBandWidth = 200;
 
-    // Quote of the day
+    // Quote of the day : remplacee par la meteo du comportement
+    /*
     QuoteOfTheDayWidget quoteOfTheDayWidget(
       verticalSplitX,
       horizontalSplitY,
@@ -75,13 +83,26 @@ void refreshScreen() {
       &display,
       quoteOfTheDay);
     quoteOfTheDayWidget.draw();
+    */
+
+    // Meteo du comportement, posee a droite de la bande tramee
+    int behaviourX = verticalSplitX + halftoneBandWidth + 7;
+    BehaviourWidget behaviourWidget(
+      behaviourX,
+      horizontalSplitY,
+      SCREEN_WIDTH - behaviourX,
+      SCREEN_HEIGHT - horizontalSplitY,
+      GxEPD_WHITE,
+      &display,
+      behaviour);
+    behaviourWidget.draw();
 
     // Halftone points
     GFX gfx(&display);
     gfx.drawHalftonePoints(
       verticalSplitX,
       0,
-      200,
+      halftoneBandWidth,
       SCREEN_HEIGHT + 10);
 
     // Live view
@@ -118,26 +139,25 @@ void refreshScreen() {
 }
 
 void loop() {
-  batteryVoltage = Battery::measureVoltage();
-  batteryCharging = batteryVoltage < 5;
+  WiFiConnection::loop();
+  RestServer::loop();
 
-  if (!otaEnabled) {
-    refreshScreen();
-    display.powerOff();
-
-    esp_sleep_enable_timer_wakeup(REFRESH_RATE_IN_MINUTES * 60e6);
-    Serial.print("Going back to sleep for ");
-    Serial.print(REFRESH_RATE_IN_MINUTES);
-    Serial.println(" minutes.");
-    Serial.flush();
-    esp_deep_sleep_start();
+  if (otaEnabled) {
+    OTA::loop();
   }
 
-  WiFiConnection::loop();
-  OTA::loop();
+  // Le dashboard reste allume en permanence : il se rafraichit periodiquement
+  // ou a la demande via l'endpoint REST /refresh.
+  boolean refreshRequested = RestServer::consumeRefreshRequest();
+  boolean refreshDue = (long)(millis() - nextRefresh) >= 0;
 
-  if (millis() > nextRefresh) {
-    nextRefresh = millis() + REFRESH_RATE_IN_MINUTES * 60e6;
+  if (refreshRequested || refreshDue) {
+    nextRefresh = millis() + (REFRESH_RATE_IN_MINUTES * 60UL * 1000UL);
+
+    batteryVoltage = Battery::measureVoltage();
+    batteryCharging = batteryVoltage < 5;
+
     refreshScreen();
+    display.powerOff();
   }
 }

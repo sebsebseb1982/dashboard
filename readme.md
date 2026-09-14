@@ -15,3 +15,24 @@ This is a PlatformIO project targeting an ESP32 (Waveshare ESP32 Driver Board + 
 2. Build: `pio run`
 3. Upload: `pio run -t upload`
 4. Serial monitor: `pio device monitor`
+## Endpoint REST
+
+Le dashboard ne passe plus en deep sleep : il reste allumé, se rafraîchit toutes
+les `REFRESH_RATE_IN_MINUTES` minutes et expose un petit serveur HTTP sur le port 80.
+
+| Méthode | Route      | Effet                                                        |
+|---------|------------|--------------------------------------------------------------|
+| `*`     | `/refresh` | Planifie un rafraîchissement de l'écran (réponse `202` immédiate) |
+| `GET`   | `/`        | Renvoie l'IP et l'uptime                                     |
+
+```
+curl http://<ip-du-dashboard>/refresh
+```
+
+L'adresse IP est affichée sur le port série au démarrage.
+
+## Météo du comportement
+
+Une ligne par enfant (Léa, Alice), alimentée par Home Assistant :
+`counter.smileys_<prenom>` et `counter.surprises_<prenom>`.
+Le compteur de smileys est affiché modulo 5 (progression vers la prochaine surprise).
