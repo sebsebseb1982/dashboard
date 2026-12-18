@@ -1,4 +1,4 @@
-#include <GxEPD2_3C.h>
+#include "display.h"
 
 #include "widget.h"
 #include "gfx.h"
@@ -7,7 +7,7 @@
 #include "behaviour.icons.h"
 #include "fonts/fonts.h"
 
-#define NAME_COLUMN_WIDTH 78
+#define NAME_COLUMN_WIDTH 66
 #define SMILEY_SPACING 3
 #define SURPRISE_MARGIN 12
 #define BADGE_RADIUS 13
@@ -18,7 +18,7 @@ BehaviourWidget::BehaviourWidget(
   int width,
   int height,
   uint16_t backgroundColor,
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
+  Display *display,
   Behaviour behaviour)
   : Widget(
     xPosition,
@@ -30,6 +30,20 @@ BehaviourWidget::BehaviourWidget(
   this->display = display;
   this->gfx = GFX(display);
   this->behaviour = behaviour;
+}
+
+String BehaviourWidget::fingerprint() {
+  String fingerprint;
+  for (int childIndex = 0; childIndex < CHILD_COUNT; childIndex++) {
+    ChildBehaviour child = behaviour.children[childIndex];
+    fingerprint += child.name;
+    fingerprint += F(":");
+    fingerprint += String(child.smileys);
+    fingerprint += F(":");
+    fingerprint += String(child.surprises);
+    fingerprint += F("|");
+  }
+  return fingerprint;
 }
 
 void BehaviourWidget::draw() {
@@ -85,14 +99,30 @@ void BehaviourWidget::drawName(ChildBehaviour child, int x, int y) {
   this->display->drawLine(accentX - 2, accentY + 5, accentX + 3, accentY + 1, GxEPD_BLACK);
 }
 
+// Disque jaune, yeux et bouche en noir par-dessus, contour jaune.
+// Le bitmap contient le contour (rayon >= 20 px) et les traits du visage (rayon <= 13 px) :
+// on le dessine en noir, puis on repeint la couronne du contour en jaune.
 void BehaviourWidget::drawEarnedSmiley(int x, int y) {
+  int centerX = x + (BEHAVIOUR_ICON_SIZE / 2);
+  int centerY = y + (BEHAVIOUR_ICON_SIZE / 2);
+
+  this->display->fillCircle(
+    centerX,
+    centerY,
+    (BEHAVIOUR_ICON_SIZE / 2) - 1,
+    GxEPD_YELLOW);
+
   this->display->drawBitmap(
     x,
     y,
-    smileyBlack44x44,
+    smileyWhite44x44,
     BEHAVIOUR_ICON_SIZE,
     BEHAVIOUR_ICON_SIZE,
-    GxEPD_RED);
+    GxEPD_BLACK);
+
+  for (int radius = (BEHAVIOUR_ICON_SIZE / 2) - 3; radius <= (BEHAVIOUR_ICON_SIZE / 2) + 1; radius++) {
+    this->display->drawCircle(centerX, centerY, radius, GxEPD_YELLOW);
+  }
 }
 
 void BehaviourWidget::drawExpectedSmiley(int x, int y) {

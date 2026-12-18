@@ -1,4 +1,4 @@
-#include <GxEPD2_3C.h>
+#include "display.h"
 
 #include "widget.h"
 #include "gfx.h"
@@ -7,6 +7,7 @@
 #include "date-utils.h"
 #include "fonts/fonts.h"
 #include "images/weather-forecast/weather-forecast.icons.150x150.h"
+#include "images/weather-forecast/weather-forecast.icons.yellow.h"
 #include "images/wind.h"
 
 LiveViewWidget::LiveViewWidget(
@@ -15,8 +16,10 @@ LiveViewWidget::LiveViewWidget(
   int width,
   int height,
   uint16_t backgroundColor,
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
-  OneWeekWeatherForecast oneWeekWeatherForecast)
+  Display *display,
+  OneWeekWeatherForecast oneWeekWeatherForecast,
+  HomeStatus homeStatus,
+  String statusText)
   : Widget(
     xPosition,
     yPosition,
@@ -27,6 +30,30 @@ LiveViewWidget::LiveViewWidget(
   this->display = display;
   this->gfx = GFX(display);
   this->oneWeekWeatherForecast = oneWeekWeatherForecast;
+  this->homeStatus = homeStatus;
+  this->statusText = statusText;
+}
+
+// Valeurs arrondies comme a l'affichage : une variation invisible ne provoque pas de rafraichissement
+String LiveViewWidget::fingerprint() {
+  WeatherForecast today = oneWeekWeatherForecast.days[0];
+  String fingerprint;
+  fingerprint += String(today.temperature, 0);
+  fingerprint += F("|");
+  fingerprint += today.condition;
+  fingerprint += F("|");
+  fingerprint += currentDate();
+  fingerprint += F("|");
+  fingerprint += String(homeStatus.insideTemperature, 1);
+  fingerprint += F("|");
+  fingerprint += String(homeStatus.outsideTemperature, 1);
+  fingerprint += F("|");
+  fingerprint += String(homeStatus.setPoint, 1);
+  fingerprint += F("|");
+  fingerprint += homeStatus.ventilationOn ? F("on") : F("off");
+  fingerprint += F("|");
+  fingerprint += statusText;
+  return fingerprint;
 }
 
 void LiveViewWidget::draw() {
@@ -37,6 +64,7 @@ void LiveViewWidget::draw() {
 
   drawDomiticsInformations();
   drawWeatherForecast();
+  drawStatusText();
   /*
   gfx.drawHorizontalSeparator(
     50,
@@ -69,8 +97,26 @@ void LiveViewWidget::draw() {
     GxEPD_RED);*/
 }
 
+void LiveViewWidget::drawStatusText() {
+  display->setTextColor(GxEPD_WHITE);
+  display->setFont(&FreeSans9pt7b);
+  display->setCursor(xPosition, yPosition + 13);
+  display->print(statusText);
+}
+
+String LiveViewWidget::currentDate() {
+  time_t today = oneWeekWeatherForecast.days[0].dateTime;
+  String currentDate;
+  currentDate += DateUtils::translateDayOfTheWeek(weekday(today));
+  currentDate += F(" ");
+  currentDate += String(day(today));
+  currentDate += F(" ");
+  currentDate += DateUtils::translateMonth(month(today));
+  return currentDate;
+}
+
 void LiveViewWidget::drawWeatherForecast() {
-  int xMiddle = xPosition + (width / 2) + 20;
+  int xMiddle = xPosition + (width / 2) + LIVE_VIEW_CENTER_SHIFT;
   float weatherForecastTemperature = oneWeekWeatherForecast.days[0].temperature;
   drawBigTemperature(
     weatherForecastTemperature,
@@ -78,15 +124,8 @@ void LiveViewWidget::drawWeatherForecast() {
     yPosition + 205);
 
   display->setFont(&FreeSans12pt7b);
-  String currentDate;
-  currentDate += DateUtils::translateDayOfTheWeek(weekday(oneWeekWeatherForecast.days[0].dateTime));
-  currentDate += F(" ");
-  currentDate += String(day(oneWeekWeatherForecast.days[0].dateTime));
-  currentDate += F(" ");
-  currentDate += DateUtils::translateMonth(month(oneWeekWeatherForecast.days[0].dateTime));
-
   gfx.drawCentreString(
-    currentDate,
+    currentDate(),
     xMiddle,
     yPosition + 230);
 
@@ -103,7 +142,7 @@ void LiveViewWidget::drawWeatherForecast() {
       sunny,
       iconSize,
       iconSize,
-      iconColor);
+      GxEPD_YELLOW);
   } else if (condition.equals("partlycloudy")) {
     display->drawBitmap(
       iconX,
@@ -112,6 +151,13 @@ void LiveViewWidget::drawWeatherForecast() {
       iconSize,
       iconSize,
       iconColor);
+    display->drawBitmap(
+      iconX,
+      iconY,
+      partlycloudyYellow150,
+      iconSize,
+      iconSize,
+      GxEPD_YELLOW);
   } else if (condition.equals("cloudy")) {
     display->drawBitmap(
       iconX,
@@ -144,6 +190,13 @@ void LiveViewWidget::drawWeatherForecast() {
       iconSize,
       iconSize,
       iconColor);
+    display->drawBitmap(
+      iconX,
+      iconY,
+      lightningYellow150,
+      iconSize,
+      iconSize,
+      GxEPD_YELLOW);
   } else if (condition.equals("lightningrainy")) {
     display->drawBitmap(
       iconX,
@@ -152,6 +205,13 @@ void LiveViewWidget::drawWeatherForecast() {
       iconSize,
       iconSize,
       iconColor);
+    display->drawBitmap(
+      iconX,
+      iconY,
+      lightningrainyYellow150,
+      iconSize,
+      iconSize,
+      GxEPD_YELLOW);
   } else if (condition.equals("pouring")) {
     display->drawBitmap(
       iconX,
@@ -187,48 +247,54 @@ void LiveViewWidget::drawWeatherForecast() {
   }
 }
 
-void LiveViewWidget::drawDomiticsInformations() {
-  int xMiddle = xPosition + (width / 2) + 20;
-  int gridY = 249;
-  int boxSize = 113;
-  int boxPadding = 10;
+int LiveViewWidget::gridRight() {
+  return xPosition + (width / 2) + LIVE_VIEW_CENTER_SHIFT + (LIVE_VIEW_BOX_PADDING / 2) + LIVE_VIEW_BOX_WIDTH;
+}
 
-  float insideTemperature = atof(HomeAssistant::getEntityState("sensor.temperature_maison").c_str());
+int LiveViewWidget::gridBottom() {
+  return LIVE_VIEW_GRID_Y + 2 * LIVE_VIEW_BOX_HEIGHT + LIVE_VIEW_BOX_PADDING;
+}
+
+void LiveViewWidget::drawDomiticsInformations() {
+  int xMiddle = xPosition + (width / 2) + LIVE_VIEW_CENTER_SHIFT;
+  int gridY = LIVE_VIEW_GRID_Y;
+  int boxWidth = LIVE_VIEW_BOX_WIDTH;
+  int boxHeight = LIVE_VIEW_BOX_HEIGHT;
+  int boxPadding = LIVE_VIEW_BOX_PADDING;
+
   drawTemperatureBox(
-    xMiddle - boxSize - (boxPadding / 2),
+    xMiddle - boxWidth - (boxPadding / 2),
     gridY,
-    boxSize,
-    boxSize,
+    boxWidth,
+    boxHeight,
     "Interieur",
-    insideTemperature,
+    homeStatus.insideTemperature,
     GxEPD_WHITE);
 
-  float outsideTemperature = atof(HomeAssistant::getEntityState("sensor.domo_exterieur_2").c_str());
   drawTemperatureBox(
     xMiddle + (boxPadding / 2),
     gridY,
-    boxSize,
-    boxSize,
+    boxWidth,
+    boxHeight,
     "Exterieur",
-    outsideTemperature,
+    homeStatus.outsideTemperature,
     GxEPD_WHITE);
 
-  float setPoint = atof(HomeAssistant::getEntityState("sensor.consigne_thermostat").c_str());
   drawTemperatureBox(
-    xMiddle - boxSize - (boxPadding / 2),
-    gridY + boxSize + boxPadding,
-    boxSize,
-    boxSize,
+    xMiddle - boxWidth - (boxPadding / 2),
+    gridY + boxHeight + boxPadding,
+    boxWidth,
+    boxHeight,
     "Consigne",
-    setPoint,
+    homeStatus.setPoint,
     GxEPD_WHITE);
 
   drawIconBox(
     xMiddle + (boxPadding / 2),
-    gridY + boxSize + boxPadding,
-    boxSize,
-    boxSize,
-    HomeAssistant::getEntityState("input_boolean.etat_ventilation") == "on",
+    gridY + boxHeight + boxPadding,
+    boxWidth,
+    boxHeight,
+    homeStatus.ventilationOn,
     wind,
     50,
     GxEPD_WHITE,
@@ -313,7 +379,7 @@ void LiveViewWidget::drawTemperatureBox(int x, int y, int width, int height, Str
   gfx.drawCentreString(
     label,
     x + width / 2,
-    y + 40);
+    y + 39);
 
   String temperatureString;
   temperatureString += String(temperature, 1);
@@ -322,11 +388,11 @@ void LiveViewWidget::drawTemperatureBox(int x, int y, int width, int height, Str
   gfx.drawCentreString(
     temperatureString,
     x + width / 2,
-    y + 80);
+    y + 77);
 
   gfx.drawDegreeSymbol(
     x + (width / 2) + 15,
-    y + 65,
+    y + 62,
     2,
     GxEPD_WHITE,
     GxEPD_RED);

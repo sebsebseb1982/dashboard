@@ -1,16 +1,49 @@
-#include <GxEPD2_3C.h>
+#include "display.h"
 #include <TimeLib.h>
 
 #include "fonts/fonts.h"
 #include "weather-forecast.h"
 #include "weather-forecast-widget.h"
 #include "date-utils.h"
+#include "common.h"
 #include "images/weather-forecast/weather-forecast.icons.44x44.h"
 
-WeatherForecastWidget::WeatherForecastWidget(OneWeekWeatherForecast oneWeekWeatherForecast, GxEPD2_3C<GxEPD2_750c_Z90, 264> *display) {
+// Alignee, a 10 px pres, sur la colonne du comportement
+#define FORECAST_X (LAYOUT_RIGHT_COLUMN_X - 10)
+
+WeatherForecastWidget::WeatherForecastWidget(OneWeekWeatherForecast oneWeekWeatherForecast, Display *display)
+  : Widget(
+    FORECAST_X,
+    0,
+    SCREEN_WIDTH - FORECAST_X,
+    LAYOUT_BEHAVIOUR_Y,
+    display) {
   this->oneWeekWeatherForecast = oneWeekWeatherForecast;
-  this->display = display;
   this->gfx = GFX(display);
+}
+
+String WeatherForecastWidget::fingerprint() {
+  String fingerprint;
+  for (int dayIndex = 1; dayIndex < 7; dayIndex++) {
+    fingerprint += dayLabel(dayIndex);
+    fingerprint += F(":");
+    fingerprint += oneWeekWeatherForecast.days[dayIndex].condition;
+    fingerprint += F(":");
+    fingerprint += String(oneWeekWeatherForecast.days[dayIndex].temperature, 0);
+    fingerprint += F("|");
+  }
+  return fingerprint;
+}
+
+String WeatherForecastWidget::dayLabel(int dayIndex) {
+  time_t dateTime = oneWeekWeatherForecast.days[dayIndex].dateTime;
+  String label;
+  label += DateUtils::translateDayOfTheWeek(weekday(dateTime));
+  label += F(" ");
+  label += String(day(dateTime));
+  label += F("/");
+  label += String(month(dateTime));
+  return label;
 }
 
 void WeatherForecastWidget::draw() {
@@ -21,131 +54,61 @@ void WeatherForecastWidget::draw() {
 void WeatherForecastWidget::drawBackground() {
 }
 
+// Icone 44x44 d'une condition meteo de Home Assistant, NULL si elle n'est pas connue
+const unsigned char *WeatherForecastWidget::conditionIcon(const String &condition) {
+  if (condition.equals("sunny")) return sunny;
+  if (condition.equals("partlycloudy")) return partlycloudy;
+  if (condition.equals("cloudy")) return cloudy;
+  if (condition.equals("fog")) return fog;
+  if (condition.equals("hail")) return hail;
+  if (condition.equals("lightning")) return lightning;
+  if (condition.equals("lightningrainy")) return lightningrainy;
+  if (condition.equals("pouring")) return pouring;
+  if (condition.equals("rainy")) return rainy;
+  if (condition.equals("snowy")) return snowy;
+  if (condition.equals("snowyrainy")) return snowyrainy;
+  return NULL;
+}
+
 void WeatherForecastWidget::drawData() {
   this->display->setTextColor(GxEPD_BLACK);
   this->display->setFont(&FreeSans12pt7b);
 
-  int startX = 490;
-  int startY = 25;
+  int startX = FORECAST_X;
+  int startY = 22;
+  int rowHeight = 48;
 
   for (int dayIndex = 1; dayIndex < 7; dayIndex++) {
-    time_t dateTime = this->oneWeekWeatherForecast.days[dayIndex].dateTime;
-    String currentDay;
-    currentDay += DateUtils::translateDayOfTheWeek(weekday(dateTime));
-    currentDay += F(" ");
-    currentDay += String(day(dateTime));
-    currentDay += F("/");
-    currentDay += String(month(dateTime));
     display->setCursor(
       startX,
-      startY + (dayIndex * 50));
-    display->print(currentDay);
+      startY + (dayIndex * rowHeight));
+    display->print(dayLabel(dayIndex));
 
     int iconX = startX + 210;
-    int iconY = startY + (dayIndex * 50) - 35;
+    int iconY = startY + (dayIndex * rowHeight) - 35;
     int iconSize = 44;
-    uint16_t iconColor = GxEPD_RED;
-    String condition = this->oneWeekWeatherForecast.days[dayIndex].condition;
-    if (condition.equals("sunny")) {
+    const unsigned char *icon = conditionIcon(this->oneWeekWeatherForecast.days[dayIndex].condition);
+    if (icon != NULL) {
+      // Icone entierement rouge : sur le blanc, le jaune (soleil, eclairs) ne ressort pas
       display->drawBitmap(
         iconX,
         iconY,
-        sunny,
+        icon,
         iconSize,
         iconSize,
-        iconColor);
-    } else if (condition.equals("partlycloudy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        partlycloudy,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("cloudy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        cloudy,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("fog")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        fog,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("hail")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        hail,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("lightning")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        lightning,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("lightningrainy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        lightningrainy,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("pouring")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        pouring,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("rainy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        rainy,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("snowy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        snowy,
-        iconSize,
-        iconSize,
-        iconColor);
-    } else if (condition.equals("snowyrainy")) {
-      display->drawBitmap(
-        iconX,
-        iconY,
-        snowyrainy,
-        iconSize,
-        iconSize,
-        iconColor);
+        GxEPD_RED);
     } else {
       display->setCursor(
         iconX,
         iconY);
-      display->print(condition);
+      display->print(this->oneWeekWeatherForecast.days[dayIndex].condition);
     }
 
     String currentTermperature;
     currentTermperature += String(this->oneWeekWeatherForecast.days[dayIndex].temperature, 0);
     currentTermperature += F(" C");
     int temperatureX = startX + 280;
-    int temperatureY = startY + (dayIndex * 50);
+    int temperatureY = startY + (dayIndex * rowHeight);
     display->setCursor(
       temperatureX,
       temperatureY);

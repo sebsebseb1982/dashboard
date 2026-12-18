@@ -2,7 +2,7 @@
 
 GFX::GFX() {}
 
-GFX::GFX(GxEPD2_3C<GxEPD2_750c_Z90, 264> *display) {
+GFX::GFX(Display *display) {
   this->display = display;
 }
 
@@ -141,6 +141,32 @@ void GFX::drawHorizontalSeparator(int x, int y, int width, int thickness, uint16
     color);
 }
 void GFX::drawVerticalSeparator(int x, int y, int height, int thickness, uint16_t color) {
+}
+
+// Contour arrondi sans remplir l'interieur, qui garde ce qui est deja dessine
+void GFX::drawRoundRectBorder(int x, int y, int width, int height, int radius, int thickness, uint16_t color) {
+  int innerRadius = radius - thickness;
+
+  this->display->fillRect(x + radius, y, width - 2 * radius, thickness, color);
+  this->display->fillRect(x + radius, y + height - thickness, width - 2 * radius, thickness, color);
+  this->display->fillRect(x, y + radius, thickness, height - 2 * radius, color);
+  this->display->fillRect(x + width - thickness, y + radius, thickness, height - 2 * radius, color);
+
+  // Coins : pixels compris entre l'arc exterieur et l'arc interieur
+  for (int dy = 0; dy < radius; dy++) {
+    for (int dx = 0; dx < radius; dx++) {
+      float distanceX = radius - dx - 0.5;
+      float distanceY = radius - dy - 0.5;
+      float squaredDistance = distanceX * distanceX + distanceY * distanceY;
+      if (squaredDistance > radius * radius || squaredDistance < innerRadius * innerRadius) {
+        continue;
+      }
+      this->display->drawPixel(x + dx, y + dy, color);
+      this->display->drawPixel(x + width - 1 - dx, y + dy, color);
+      this->display->drawPixel(x + dx, y + height - 1 - dy, color);
+      this->display->drawPixel(x + width - 1 - dx, y + height - 1 - dy, color);
+    }
+  }
 }
 
 void GFX::drawFloatingText(const String &buf, int x, int y, int maxWidth, int &height) {

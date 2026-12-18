@@ -1,13 +1,13 @@
 #ifndef GFX_H
 #define GFX_H
 
-#include <GxEPD2_3C.h>
+#include "display.h"
 #define LINE_HEIGHT 18
 
 class GFX {
 public:
   GFX();
-  GFX(GxEPD2_3C<GxEPD2_750c_Z90, 264> *display);
+  GFX(Display *display);
   void drawCentreString(const String &buf, int x, int y);
   void drawRightAlignedString(const String buf, int x, int y);
   void drawFloatingText(const String &buf, int x, int y, int maxWidth, int &height);
@@ -18,9 +18,10 @@ public:
   void veryDarklyGreyed(int x, int y, int width, int height, uint16_t color);
   void drawHorizontalSeparator(int x, int y, int width, int thickness, uint16_t color);
   void drawVerticalSeparator(int x, int y, int height, int thickness, uint16_t color);
+  void drawRoundRectBorder(int x, int y, int width, int height, int radius, int thickness, uint16_t color);
 
 private:
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display;
+  Display *display;
   String getValue(String data, char separator, int index);
 };
 

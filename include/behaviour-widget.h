@@ -1,7 +1,7 @@
 #ifndef BEHAVIOUR_WIDGET_H
 #define BEHAVIOUR_WIDGET_H
 
-#include <GxEPD2_3C.h>
+#include "display.h"
 
 #include "widget.h"
 #include "gfx.h"
@@ -17,12 +17,13 @@ public:
     int width,
     int height,
     uint16_t backgroundColor,
-    GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
+    Display *display,
     Behaviour behaviour);
   void draw();
+  String fingerprint();
 private:
   Behaviour behaviour;
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display;
+  Display *display;
   GFX gfx;
   void drawChildLine(ChildBehaviour child, int y);
   void drawName(ChildBehaviour child, int x, int y);

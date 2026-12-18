@@ -1,5 +1,5 @@
 #include <arduino.h>
-#include <GxEPD2_3C.h>
+#include "display.h"
 #include "widget.h"
 
 Widget::Widget(
@@ -8,18 +8,40 @@ Widget::Widget(
   int width,
   int height,
   uint16_t backgroundColor,
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display) {
+  Display *display) {
   this->xPosition = xPosition;
   this->yPosition = yPosition;
   this->width = width;
   this->height = height;
   this->backgroundColor = backgroundColor;
+  this->opaque = true;
   this->display = display;
+}
 
-  this->display->fillRect(
-    xPosition,
-    yPosition,
-    width,
-    height,
-    backgroundColor);
+Widget::Widget(
+  int xPosition,
+  int yPosition,
+  int width,
+  int height,
+  Display *display) {
+  this->xPosition = xPosition;
+  this->yPosition = yPosition;
+  this->width = width;
+  this->height = height;
+  this->backgroundColor = GxEPD_WHITE;
+  this->opaque = false;
+  this->display = display;
+}
+
+void Widget::render() {
+  if (opaque) {
+    display->fillRect(
+      xPosition,
+      yPosition,
+      width,
+      height,
+      backgroundColor);
+  }
+
+  draw();
 }

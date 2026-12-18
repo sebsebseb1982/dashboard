@@ -1,12 +1,22 @@
 #ifndef LIVE_VIEW_WIDGET_H
 #define LIVE_VIEW_WIDGET_H
 
-#include <GxEPD2_3C.h>
+#include "display.h"
 #include <TimeLib.h>
 
 #include "widget.h"
 #include "gfx.h"
 #include "weather-forecast.h"
+#include "home-assistant.h"
+
+// Grille des quatre cadres (temperatures, consigne, ventilation)
+#define LIVE_VIEW_GRID_Y 249
+// Largeur imposee par le libelle "Consigne" (97 px en 12 pt), hauteur par l'ecran de 480 px
+#define LIVE_VIEW_BOX_WIDTH 113
+#define LIVE_VIEW_BOX_HEIGHT 100
+#define LIVE_VIEW_BOX_PADDING 10
+// Decalage vers la droite de la grille par rapport au centre de la colonne
+#define LIVE_VIEW_CENTER_SHIFT 8
 
 class LiveViewWidget : public Widget {
 public:
@@ -16,13 +26,23 @@ public:
     int width,
     int height,
     uint16_t backgroundColor,
-    GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
-    OneWeekWeatherForecast oneWeekWeatherForecast);
+    Display *display,
+    OneWeekWeatherForecast oneWeekWeatherForecast,
+    HomeStatus homeStatus,
+    String statusText);
   void draw();
+  String fingerprint();
+  int gridRight();
+  int gridBottom();
 private:
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display;
+  Display *display;
   GFX gfx;
   OneWeekWeatherForecast oneWeekWeatherForecast;
+  HomeStatus homeStatus;
+  // Texte blanc en haut a gauche (OTA, tension de la batterie), vide la plupart du temps
+  String statusText;
+  String currentDate();
+  void drawStatusText();
   void drawWeatherForecast();
   void drawDomiticsInformations();
   void drawTemperature(float temperature, int x, int y);

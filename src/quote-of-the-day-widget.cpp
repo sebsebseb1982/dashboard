@@ -1,4 +1,4 @@
-#include <GxEPD2_3C.h>
+#include "display.h"
 #include "common.h"
 #include "widget.h"
 #include "quote-of-the-day-widget.h"
@@ -13,7 +13,7 @@ QuoteOfTheDayWidget::QuoteOfTheDayWidget(
   int width,
   int height,
   uint16_t backgroundColor,
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
+  Display *display,
   QuoteOfTheDay quoteOfTheDay)
   : Widget(
     xPosition,
@@ -27,6 +27,14 @@ QuoteOfTheDayWidget::QuoteOfTheDayWidget(
   this->display = display;
   this->quoteOfTheDay = quoteOfTheDay;
   this->gfx = GFX(display);
+}
+
+String QuoteOfTheDayWidget::fingerprint() {
+  String fingerprint;
+  fingerprint += quoteOfTheDay.quote;
+  fingerprint += F("|");
+  fingerprint += quoteOfTheDay.author;
+  return fingerprint;
 }
 
 void QuoteOfTheDayWidget::draw() {

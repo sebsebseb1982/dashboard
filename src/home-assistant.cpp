@@ -54,3 +54,12 @@ String HomeAssistant::getEntityState(String entityName) {
     return "?";
   }
 }
+
+HomeStatus HomeAssistant::getHomeStatus() {
+  HomeStatus homeStatus;
+  homeStatus.insideTemperature = atof(getEntityState("sensor.temperature_maison").c_str());
+  homeStatus.outsideTemperature = atof(getEntityState("sensor.domo_ext_rieur").c_str());
+  homeStatus.setPoint = atof(getEntityState("sensor.consigne_thermostat").c_str());
+  homeStatus.ventilationOn = getEntityState("input_boolean.etat_ventilation") == "on";
+  return homeStatus;
+}

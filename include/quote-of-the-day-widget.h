@@ -1,6 +1,6 @@
 #ifndef QUOTE_OF_THE_DAY_WIDGET_H
 #define QUOTE_OF_THE_DAY_WIDGET_H
-#include <GxEPD2_3C.h>
+#include "display.h"
 
 #include "widget.h"
 #include "quote-of-the-day.h"
@@ -14,12 +14,13 @@ public:
     int width,
     int height,
     uint16_t backgroundColor,
-    GxEPD2_3C<GxEPD2_750c_Z90, 264> *display,
+    Display *display,
     QuoteOfTheDay quoteOfTheDay);
   void draw();
+  String fingerprint();
 private:
   QuoteOfTheDay quoteOfTheDay;
-  GxEPD2_3C<GxEPD2_750c_Z90, 264> *display;
+  Display *display;
   GFX gfx;
 };
 
